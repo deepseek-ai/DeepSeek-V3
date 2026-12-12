@@ -39,6 +39,7 @@ def main(fp8_path, bf16_path):
     # Cache for loaded safetensor files
     loaded_files = {}
     fp8_weight_names = []
+    total_size = 0
 
     # Helper function to get tensor from the correct file
     def get_tensor(tensor_name):
@@ -86,6 +87,7 @@ def main(fp8_path, bf16_path):
                 
         new_safetensor_file = os.path.join(bf16_path, file_name)
         save_file(new_state_dict, new_safetensor_file)
+        total_size += sum(t.numel() * t.element_size() for t in new_state_dict.values())
         
         # Memory management: keep only the 2 most recently used files
         if len(loaded_files) > 2:
@@ -100,7 +102,7 @@ def main(fp8_path, bf16_path):
         if scale_inv_name in weight_map:
             weight_map.pop(scale_inv_name)
     with open(new_model_index_file, "w") as f:
-        json.dump({"metadata": {}, "weight_map": weight_map}, f, indent=2)
+        json.dump({"metadata": {"total_size": total_size}, "weight_map": weight_map}, f, indent=2)
         
 
 if __name__ == "__main__":
