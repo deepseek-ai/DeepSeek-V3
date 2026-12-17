@@ -43,11 +43,15 @@ def main(hf_ckpt_path, save_path, n_experts, mp):
     Returns:
         None
     """
+    checkpoint_files = glob(os.path.join(hf_ckpt_path, "*.safetensors"))
+    if not checkpoint_files:
+        raise FileNotFoundError(f"No .safetensors checkpoints found in {hf_ckpt_path}")
+
     torch.set_num_threads(8)
     n_local_experts = n_experts // mp
     state_dicts = [{} for _ in range(mp)]
 
-    for file_path in tqdm(glob(os.path.join(hf_ckpt_path, "*.safetensors"))):
+    for file_path in tqdm(checkpoint_files):
         with safe_open(file_path, framework="pt", device="cpu") as f:
             for name in f.keys():
                 if "model.layers.61" in name:
