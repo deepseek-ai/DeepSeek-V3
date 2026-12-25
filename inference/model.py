@@ -558,6 +558,25 @@ class Gate(nn.Module):
         self.topk = args.n_activated_experts
         self.n_groups = args.n_expert_groups
         self.topk_groups = args.n_limited_groups
+
+        if self.n_groups < 1 or args.n_routed_experts % self.n_groups != 0:
+            raise ValueError(
+                "n_expert_groups must be a positive divisor of n_routed_experts"
+            )
+
+        if self.n_groups > 1:
+            if not 1 <= self.topk_groups <= self.n_groups:
+                raise ValueError(
+                    "n_limited_groups must be between 1 and n_expert_groups"
+                )
+
+            available = (args.n_routed_experts // self.n_groups) * self.topk_groups
+
+            if self.topk > available:
+                raise ValueError(
+                    f"Requested {self.topk} experts, but only {available} are eligible"
+                )
+
         self.score_func = args.score_func
         self.route_scale = args.route_scale
         self.weight = nn.Parameter(torch.empty(args.n_routed_experts, args.dim))
